@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bancada do eletrotécnico</title>
+<style>
+:root{--bg:#eceff1;--card:#fff;--ink:#1d252b;--mut:#56626b;--line:#c9d0d5;--acc:#1f5f8b;--ok:#2d6a1f;--okbg:#e6f2de;--bad:#a02a2a;--badbg:#fbe9e9;--br:#b5832a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14191d;--card:#1e262c;--ink:#e8edf0;--mut:#9aa7b0;--line:#38444c;--acc:#7fb8e0;--ok:#9bd37f;--okbg:#1f3318;--bad:#f09a9a;--badbg:#3a1d1d;--br:#d9a84a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14191d;--card:#1e262c;--ink:#e8edf0;--mut:#9aa7b0;--line:#38444c;--acc:#7fb8e0;--ok:#9bd37f;--okbg:#1f3318;--bad:#f09a9a;--badbg:#3a1d1d;--br:#d9a84a;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+main{max-width:560px;margin:0 auto;padding:18px 16px 40px}
+h1{font-size:22px;margin:0 0 4px}
+.sub{color:var(--mut);margin:0 0 14px}
+.score{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-weight:600}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.tab{padding:8px 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font:inherit;cursor:pointer}
+.tab.on{background:var(--acc);border-color:var(--acc);color:var(--bg);font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.plate{border:2px dashed var(--line);border-radius:10px;padding:10px 14px;margin:10px 0 14px;font-weight:600;line-height:1.7}
+.opt{display:block;width:100%;text-align:left;padding:12px 14px;margin:8px 0;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;cursor:pointer}
+.opt:hover:not(:disabled){border-color:var(--acc)}
+.opt.ok{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
+.opt.bad{background:var(--badbg);border-color:var(--bad);color:var(--bad)}
+.btn{padding:11px 16px;border:0;border-radius:10px;background:var(--acc);color:var(--bg);font:inherit;font-weight:600;cursor:pointer;margin:10px 8px 0 0}
+.btn.alt{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.fb{margin-top:12px;padding:12px 14px;border-radius:10px;border-left:4px solid}
+.fb.ok{background:var(--okbg);border-color:var(--ok)}
+.fb.bad{background:var(--badbg);border-color:var(--bad)}
+.hint{color:var(--mut);font-size:14px;margin:6px 0 0}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+svg text{font-family:inherit;user-select:none}
+[hidden]{display:none!important}
+label{display:block;margin:10px 0;font-weight:600}
+input[type=number],input[type=text],textarea{display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+.ck{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:8px 0}.ck input{margin:5px 0 0}
+.lamp{display:inline-block;min-width:44px;text-align:center;padding:8px 12px;margin:4px 6px 4px 0;border:2px solid var(--line);border-radius:999px;font-weight:700;color:var(--mut)}
+.lamp.on{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
+pre{white-space:pre-wrap;user-select:text;background:var(--bg);padding:12px;border-radius:8px;border:1px solid var(--line);font:14px/1.5 ui-monospace,Menlo,monospace}
+</style></head>
+<body><main>
+<h1>Bancada do eletrotécnico</h1><p class="sub">Treino, simuladores e ferramentas sobre motores elétricos. Projeto de estudo.</p><div class="tabs" id="nav"></div><div id="t-treino">
+<p class="sub">Motores trifásicos de 6 terminais: triângulo (Δ) e estrela (Y).</p>
+<div class="score"><span id="sc"></span></div>
+<div class="tabs" id="tabs"></div>
+<div class="card" id="app"></div></div><div class="card" id="tool" hidden></div>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const PL=[{d:220,y:380},{d:380,y:660},{d:127,y:220}];
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const shuf=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
+const r3=v=>Math.round(v/1.732);
+const MODES={fech:"Qual fechamento?",pont:"Montar pontes",tens:"Tensão na bobina",diag:"Diagnóstico",corr:"Caminho da corrente",ptas:"Pontas sem marcação",cmd:"Comandos elétricos"};
+const DIAG=[
+{q:"Motor 220/380 V fechado em triângulo e ligado numa rede de 380 V entre fases. O que acontece?",o:["Gira normalmente","Cada bobina recebe 380 V, acima do que suporta, e o motor queima","Gira com metade da potência"],a:1,w:"Em triângulo a bobina recebe a tensão da rede. Com 380 V ela passa do limite de 220 V, a corrente sobe e o isolamento cede."},
+{q:"Motor 220/380 V fechado em estrela e ligado numa rede de 220 V. O que acontece?",o:["Cada bobina recebe só cerca de 127 V: falta torque e ele esquenta sob carga","Queima na hora por excesso de tensão","Gira ao contrário"],a:0,w:"Em estrela a tensão se divide por 1,73: 220 ÷ 1,73 ≈ 127 V por bobina. Com tensão baixa, o motor perde torque e puxa mais corrente com carga."},
+{q:"Para inverter o sentido de giro de um motor trifásico, o que você faz?",o:["Troca as pontes de triângulo por estrela","Troca duas fases entre si","Troca o fio terra"],a:1,w:"Trocar duas fases inverte o campo girante. As pontes não mudam."},
+{q:"Uma bobina ficou com as pontas invertidas na ligação. O que você observa?",o:["Nada, funciona igual","Barulho forte, vibração e correntes desiguais entre as fases","O motor fica mais frio"],a:1,w:"Com a polaridade de uma bobina invertida o campo fica desequilibrado. Confira a numeração com o teste de polaridade."},
+{q:"Placa 380/660 V, rede de 220 V entre fases. Qual fechamento serve?",o:["Triângulo","Estrela","Nenhum: a tensão é baixa demais para as duas ligações"],a:2,w:"Em triângulo a bobina receberia 220 V e em estrela cerca de 127 V, ambas abaixo de 380 V. É preciso outro motor, adequado à rede."},
+{q:"O neutro da rede entra no motor trifásico?",o:["Sim, junto com a fase L1","Não: só as três fases entram, e o terra vai na carcaça","Sim, no terminal W2"],a:1,w:"O motor trifásico usa só L1, L2 e L3. O fio terra (PE) é ligado à carcaça."}];
+const CORR=[
+{q:"Em triângulo, a fase L1 chega ao ponto U1 + W2. Por onde a corrente de L1 passa?",o:["Só pela bobina U","Se divide: entra pela bobina U (U1) e pela bobina W (W2), e volta por L2 e L3","Pelas três bobinas, voltando por L1"],a:1,w:"O ponto U1 + W2 é um só nó. A corrente que chega por L1 se divide entre as bobinas U e W e retorna pelas outras duas fases."},
+{q:"Em estrela, a corrente entra por U1, passa pela bobina U e chega ao ponto comum (W2, U2, V2). O que acontece ali?",o:["Volta por L1","Se divide e volta pelas bobinas V e W, até L2 e L3","Vai para o neutro da rede"],a:1,w:"O ponto comum da estrela não vai ao neutro. A corrente se divide por V e W e retorna pelas outras fases."},
+{q:"Em triângulo, a bobina V fica ligada entre quais fases?",o:["L1 e L2","L2 e L3","L3 e L1"],a:1,w:"V1 está na ponte de L2 (V1 + U2) e V2 está na ponte de L3 (V2 + W1)."},
+{q:"Em estrela, numa rede de 380 V entre fases, quanto cada bobina recebe?",o:["380 V","Cerca de 220 V","Cerca de 660 V"],a:1,w:"380 ÷ 1,73 ≈ 220 V. Por isso um motor 220/380 V pode ser fechado em estrela na rede de 380 V."},
+{q:"Em triângulo, quando L1 está no pico, L2 e L3 estão no mesmo valor (-90 V no exemplo de 127 V). Qual bobina fica sem corrente nesse instante?",o:["Bobina U","Bobina V","Bobina W"],a:1,w:"A bobina V fica entre L2 e L3. Com os dois no mesmo potencial, a diferença de potencial dela é zero naquele instante."}];
+const PTAS=[
+{q:"No motor sem marcação, com o multímetro em continuidade, você acha 3 pares de pontas com continuidade. O que cada par é?",o:["Uma bobina","Uma fase da rede","Uma ponte"],a:0,w:"Cada par de pontas com continuidade é os dois lados de uma bobina. Marque os pares com fita."},
+{q:"As três bobinas medem 3 Ω, 3 Ω e 9 Ω. O que isso indica?",o:["É normal","Provável bobina com defeito","O motor é de 380 V"],a:1,w:"As três bobinas devem ter resistência praticamente igual. Uma bem diferente costuma indicar defeito."},
+{q:"No teste da pilha, o multímetro no par B dá pulso positivo quando você encosta a pilha no par A. O que isso mostra?",o:["A ponta do par B ligada ao fio vermelho tem a mesma polaridade da ponta do par A ligada ao positivo da pilha","O par B está em curto","A bobina A queimou"],a:0,w:"O primeiro pulso mostra pontas de mesma polaridade. Encoste a pilha só por um instante."},
+{q:"Motor com só 3 terminais na caixa: dá para mudar o fechamento?",o:["Sim, com pontes","Não, já vem fechado por dentro","Só em estrela"],a:1,w:"Com 3 terminais o fechamento é interno e só vale a tensão da placa."},
+{q:"Na numeração em números (1 a 6), quais pontes formam o triângulo?",o:["1-6, 2-4 e 3-5","1-2, 3-4 e 5-6","4-5-6 juntos"],a:0,w:"Equivalem a U1-W2, V1-U2 e W1-V2. Já 4-5-6 juntos é a estrela."},
+{q:"Depois de fechar, o motor faz barulho forte e a corrente é desigual entre as fases. Qual a causa provável?",o:["Polaridade invertida em uma bobina","Neutro ligado","Terra mal apertado"],a:0,w:"Uma bobina com as pontas invertidas desequilibra o campo. Refaça o teste de polaridade e a numeração."}];
+const CMD=[
+{q:'Um contato auxiliar NA do contator é ligado em paralelo com a botoeira de liga. Qual a função dele?',o:['Selar: manter a bobina energizada depois de soltar o botão','Proteger o motor contra sobrecarga','Inverter o sentido de giro'],a:0,w:'Esse contato é o selo. Ele fecha quando o contator liga e mantém a bobina energizada, mesmo com a botoeira solta.'},
+{q:'Como são marcados os terminais da bobina de um contator?',o:['A1 e A2','95 e 96','L1 e T1'],a:0,w:'A1 e A2 são os terminais da bobina. 95-96 são do relé térmico, e L1/T1 são contatos de potência.'},
+{q:'Os terminais 95-96 do relé térmico são um contato:',o:['NF, usado no comando para desligar o contator em sobrecarga','NA, que liga o motor','De potência, em série com o motor'],a:0,w:'O 95-96 é NF. Na sobrecarga ele abre e interrompe o circuito de comando. O 97-98 é o contato NA.'},
+{q:'Os terminais 1, 3, 5 e 2, 4, 6 do contator são:',o:['Contatos de potência: entrada pelas fases e saída para o motor','Os terminais da bobina','Contatos auxiliares'],a:0,w:'Entram L1, L2 e L3 pelos terminais 1, 3 e 5, e saem T1, T2 e T3 pelos 2, 4 e 6, rumo ao motor.'},
+{q:'A botoeira de desliga (S0) normalmente é ligada como:',o:['Contato NF, em série no circuito de comando','Contato NA, em paralelo com a de liga','Contato NA, em série com a bobina'],a:0,w:'Ao apertar a S0, o contato NF abre, a bobina perde a energia e o selo se desfaz.'},
+{q:'Na partida reversora, para que serve o intertravamento?',o:['Impedir que os dois contatores fechem juntos, o que causaria curto entre fases','Aumentar a corrente de partida','Reduzir a tensão na bobina'],a:0,w:'Com os dois contatores fechados, duas fases ficariam trocadas na mesma linha, e isso é curto-circuito. O intertravamento usa o contato NF de cada um na bobina do outro.'},
+{q:'Na partida estrela-triângulo, os contatores de estrela e de triângulo:',o:['Nunca podem fechar juntos','Ficam sempre fechados juntos','Fecham juntos só na partida'],a:0,w:'Se fechassem juntos, as fases entrariam em curto. Por isso há intertravamento entre os dois.'},
+{q:'Qual a função do relé de tempo na partida estrela-triângulo?',o:['Comandar a troca de estrela para triângulo depois de alguns segundos','Proteger contra curto-circuito','Medir a corrente do motor'],a:0,w:'Ele mantém a estrela pelo tempo da partida e depois desliga o contator de estrela e liga o de triângulo.'},
+{q:'Qual a diferença entre o circuito de potência e o de comando?',o:['A potência leva a corrente do motor; o comando energiza as bobinas com corrente baixa','São o mesmo circuito, com cabos de bitolas diferentes','O comando alimenta o motor e a potência alimenta as botoeiras'],a:0,w:'O comando (botoeiras, térmico, temporizador) controla as bobinas dos contatores, que então abrem e fecham a potência.'},
+{q:'Um contato NA, sem ser acionado, está:',o:['Aberto','Fechado','Em curto'],a:0,w:'NA é normalmente aberto e fecha ao ser acionado. O NF faz o contrário: está fechado em repouso e abre ao ser acionado.'},
+{q:'O relé térmico protege o motor contra:',o:['Sobrecarga','Curto-circuito','Falta de aterramento'],a:0,w:'O térmico atua em sobrecarga, que é lenta. Contra curto-circuito, que é imediato, o circuito precisa de fusível ou disjuntor.'},
+{q:'Quando o contator é energizado, o que acontece com os contatos?',o:['Os NA fecham e os NF abrem','Os NA abrem e os NF fecham','Nada muda nos auxiliares'],a:0,w:'A bobina energizada puxa o conjunto móvel: tudo o que era NA fecha e tudo o que era NF abre, na potência e nos auxiliares.'}];
+let S={mode:"fech",ok:0,n:0,ex:null,done:false,pick:null,fb:"",good:false,lastD:-1};
+function gen(){
+ const m=S.mode;S.done=false;S.pick=null;S.fb="";
+ if(m==="fech"){const p=rnd(PL),o=rnd([127,220,380,440,660].filter(v=>v!==p.d&&v!==p.y)),r=rnd([p.d,p.y,p.d,p.y,o]);S.ex={p,r,a:r===p.d?0:r===p.y?1:2};}
+ if(m==="pont"){const p=rnd(PL),t=rnd(["D","Y"]);S.ex={p,t,r:t==="D"?p.d:p.y,br:[],sel:null};}
+ if(m==="tens"){const X=rnd([220,380,440,660]),t=rnd(["D","Y"]),a=t==="D"?X:r3(X),o=shuf([X,r3(X),Math.round(X*1.732)]);S.ex={X,t,o,a:o.indexOf(a)};}
+ if(m==="diag"||m==="corr"||m==="ptas"||m==="cmd"){const P={diag:DIAG,corr:CORR,ptas:PTAS,cmd:CMD}[m];let i;do{i=Math.floor(Math.random()*P.length)}while(i===S.lastD);S.lastD=i;S.ex=Object.assign({},P[i]);}
+}
+const TP={W2:[60,48],U2:[170,48],V2:[280,48],U1:[60,140],V1:[170,140],W1:[280,140]};
+function box(){let s='<svg viewBox="0 0 340 190" width="100%" role="img" aria-label="Caixa de ligação com seis terminais"><rect x="8" y="8" width="324" height="174" rx="14" fill="none" stroke="var(--line)" stroke-dasharray="5 4"/>';
+ S.ex.br.forEach(([a,b])=>{s+=`<line x1="${TP[a][0]}" y1="${TP[a][1]}" x2="${TP[b][0]}" y2="${TP[b][1]}" stroke="var(--br)" stroke-width="9" stroke-linecap="round"/>`});
+ for(const k in TP){const[x,y]=TP[k],on=S.ex.sel===k;s+=`<g data-t="${k}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="21" fill="var(--card)" stroke="${on?"var(--acc)":"var(--ink)"}" stroke-width="${on?4:2}"/><text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-size="15" fill="var(--ink)">${k}</text></g>`}
+ return s+"</svg>";}
+function groups(br){const p={};Object.keys(TP).forEach(k=>p[k]=k);const f=k=>p[k]===k?k:(p[k]=f(p[k]));br.forEach(([a,b])=>{p[f(a)]=f(b)});const g={};Object.keys(TP).forEach(k=>{(g[f(k)]=g[f(k)]||[]).push(k)});return Object.values(g).filter(x=>x.length>1).map(x=>x.sort().join("+")).sort().join("|");}
+const GD="U1+W2|U2+V1|V2+W1",GY="U2+V2+W2";
+function choices(o,a){return o.map((t,i)=>{let c="opt";if(S.done){if(i===a)c+=" ok";else if(i===S.pick)c+=" bad"}return `<button class="${c}" data-i="${i}" ${S.done?"disabled":""}>${t}</button>`}).join("");}
+function fbHtml(){return S.done?`<div class="fb ${S.good?"ok":"bad"}"><b>${S.good?"Certo.":"Não foi dessa vez."}</b> ${S.fb}</div><button class="btn" data-a="next">Próximo exercício</button>`:"";}
+function view(){
+ const e=S.ex,m=S.mode;let h="";
+ if(m==="fech"){h=`<b>Qual fechamento você faz?</b><div class="plate">Placa: ${e.p.d}/${e.p.y} V (Δ/Y)<br>Rede: ${e.r} V entre fases</div>${choices(["Triângulo (Δ)","Estrela (Y)","Não ligar"],e.a)}`;}
+ if(m==="pont"){h=`<b>Monte as pontes na caixa de ligação.</b><div class="plate">Placa: ${e.p.d}/${e.p.y} V (Δ/Y)<br>Rede: ${e.r} V entre fases</div>${box()}<p class="hint">Toque em um terminal e depois em outro para ligar uma ponte. Toque nos mesmos dois de novo para desfazer.</p>${S.done?"":`<button class="btn" data-a="check">Conferir</button><button class="btn alt" data-a="clear">Limpar</button>`}`;}
+ if(m==="tens"){h=`<b>Quanto cada bobina recebe?</b><div class="plate">Motor fechado em ${e.t==="D"?"triângulo (Δ)":"estrela (Y)"}<br>Rede: ${e.X} V entre fases</div>${choices(e.o.map(v=>v+" V"),e.a)}<p class="hint">Use √3 ≈ 1,73.</p>`;}
+ if(m==="diag"||m==="corr"||m==="ptas"||m==="cmd"){h=`<b>${e.q}</b>${choices(e.o,e.a)}`;}
+ $("#app").innerHTML=h+fbHtml();
+ $("#sc").textContent=`Acertos: ${S.ok} de ${S.n}`;
+ $("#tabs").innerHTML=Object.keys(MODES).map(k=>`<button class="tab${k===S.mode?" on":""}" data-m="${k}">${MODES[k]}</button>`).join("");
+}
+function finish(good,fb){S.done=true;S.n++;if(good)S.ok++;S.good=good;S.fb=fb;view();}
+function answer(i){
+ if(S.done)return;const e=S.ex,m=S.mode;S.pick=i;const good=i===e.a;let fb;
+ if(m==="fech"){const r=e.r,v=r3(r);fb=e.a===0?`Em triângulo cada bobina recebe a tensão da rede, ${r} V, que é a indicada na placa para Δ.`:e.a===1?`Em estrela cada bobina recebe ${r} ÷ 1,73 ≈ ${v} V, a tensão de bobina da placa.`:`A rede de ${r} V não bate com a placa. Em triângulo a bobina receberia ${r} V e em estrela cerca de ${v} V. Não ligue.`;}
+ if(m==="tens"){fb=e.t==="D"?`Em triângulo a bobina fica ligada direto entre duas fases: ${e.X} V.`:`Em estrela a tensão se divide por 1,73: ${e.X} ÷ 1,73 ≈ ${r3(e.X)} V.`;}
+ if(e.w)fb=e.w;
+ finish(good,fb);
+}
+function check(){
+ const e=S.ex,g=groups(e.br),want=e.t==="D"?GD:GY,good=g===want;let fb;
+ if(good)fb=e.t==="D"?"Triângulo montado: U1-W2, V1-U2 e W1-V2. Agora L1, L2 e L3 entram nas três pontes.":"Estrela montada: W2, U2 e V2 juntos. Agora L1, L2 e L3 entram em U1, V1 e W1.";
+ else if(g===(e.t==="D"?GY:GD))fb=`Você montou ${e.t==="D"?"estrela":"triângulo"}, mas com ${e.r} V na rede o fechamento certo é ${e.t==="D"?"triângulo":"estrela"}.`;
+ else fb=e.t==="D"?"O triângulo usa três pontes verticais: U1-W2, V1-U2 e W1-V2.":"A estrela junta os três fins: W2, U2 e V2, a fileira de cima.";
+ finish(good,fb);
+}
+$("#app").addEventListener("click",ev=>{
+ const o=ev.target.closest("[data-i]"),t=ev.target.closest("[data-t]"),a=ev.target.closest("[data-a]");
+ if(o)return answer(+o.dataset.i);
+ if(t&&!S.done){const k=t.dataset.t,e=S.ex;if(!e.sel)e.sel=k;else if(e.sel===k)e.sel=null;else{const i=e.br.findIndex(([x,y])=>(x===e.sel&&y===k)||(x===k&&y===e.sel));if(i>=0)e.br.splice(i,1);else e.br.push([e.sel,k]);e.sel=null;}return view();}
+ if(a){if(a.dataset.a==="next"){gen();view();}if(a.dataset.a==="check")check();if(a.dataset.a==="clear"){S.ex.br=[];S.ex.sel=null;view();}}
+});
+$("#tabs").addEventListener("click",ev=>{const m=ev.target.closest("[data-m]");if(m){S.mode=m.dataset.m;gen();view();}});
+gen();view();
+const NAV={treino:'Treino',rede:'Teste da rede',calc:'Fechamento e corrente',part:'Partida',flux:'Motor não parte',chk:'Inspeção'};
+let cur='treino',tm=null,PS={m:'yd',k:[0,0,0],t:0},FS={id:'a',h:[],res:null};
+const TL={},T=()=>$('#tool');
+function drawNav(){$('#nav').innerHTML=Object.keys(NAV).map(k=>`<button class='tab${k===cur?' on':''}' data-n='${k}'>${NAV[k]}</button>`).join('')}
+function go(k){cur=k;clearInterval(tm);$('#t-treino').hidden=k!=='treino';T().hidden=k==='treino';drawNav();if(k!=='treino')TL[k]()}
+$('#nav').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(b)go(b.dataset.n)});
+const inp=(id,l,v)=>`<label>${l}<input id='${id}' type='number' inputmode='decimal' value='${v}'></label>`;
+const out=(c,t)=>{const r=$('#r');r.className='fb '+c;r.textContent=t};
+TL.rede=()=>{T().innerHTML=`<b>Teste da rede</b><p class='hint'>Meça com o multímetro em V CA e digite os valores.</p>${inp('a','Fase e neutro (V)',127)}${inp('b','Fase e fase (V)',220)}<div id='r' class='fb ok'></div>`;rede()};
+function rede(){const a=+$('#a').value,b=+$('#b').value;if(!(a>0&&b>0))return out('bad','Digite as duas medidas.');const q=b/a;let s=`Fase-fase ÷ fase-neutro = ${q.toFixed(2)}. `;if(q>=1.9&&q<=2.1)return out('ok',s+'Perto de 2: fase dividida, com fases a 180°, como a rede 120/240 V dos EUA.');if(q>=1.65&&q<=1.8)return out('ok',s+`Perto de 1,73: rede trifásica, com fases a 120°${b>=200&&b<=240?' (127/220 V)':b>=360&&b<=400?' (220/380 V)':''}. A bifásica brasileira também cai aqui, porque sai de uma trifásica.`);out('bad',s+'Fora do esperado. Repita as medidas e confira o neutro.')}
+TL.calc=()=>{T().innerHTML=`<b>Fechamento e corrente</b><p class='hint'>Valores de referência, com tolerância de 10% na tensão. No projeto real valem a placa do motor e o catálogo do fabricante.</p>${inp('pd','Placa: tensão em triângulo (V)',220)}${inp('py','Placa: tensão em estrela (V)',380)}${inp('vr','Rede entre fases (V)',380)}${inp('cv','Potência (cv)',5)}${inp('ef','Rendimento (suposição típica)',0.85)}${inp('fp','Fator de potência (suposição típica)',0.85)}<div id='r' class='fb ok'></div>`;calc()};
+function calc(){const v=id=>+$('#'+id).value,pd=v('pd'),py=v('py'),vr=v('vr'),f=Math.abs(vr-pd)<=pd*.1?'D':Math.abs(vr-py)<=py*.1?'Y':'N';if(f==='N')return out('bad',`Não ligar: ${vr} V não bate com a placa (${pd}/${py} V).`);const bob=f==='D'?vr:vr/1.732,P=v('cv')*0.7355,I=P*1000/(1.732*vr*v('ef')*v('fp'));out('ok',`${f==='D'?'Triângulo (Δ): pontes 1-6, 2-4 e 3-5':'Estrela (Y): 4-5-6 juntos'}. Cada bobina recebe cerca de ${bob.toFixed(0)} V. Corrente de linha aproximada: ${isFinite(I)?I.toFixed(1):'-'} A (${P.toFixed(2)} kW, com 1 cv = 0,7355 kW). Regule o térmico pela corrente da placa nessa tensão.`)}
+TL.part=()=>{PS.k=[0,0,0];PS.t=0;drawPart()};
+function drawPart(){const{m,k,t}=PS,L=(n,on)=>`<span class='lamp${on?' on':''}'>${n}</span>`,on=k[0];let st='Desligado.';if(on)st=m==='d'?'K1 ligado e selado: o contato auxiliar de K1 em paralelo com S1 mantém a bobina energizada.':k[1]?`Estrela: cada bobina recebe cerca de 220 V (motor 380/660 V em rede de 380 V). Troca para triângulo em ${t} s.`:'Triângulo: cada bobina recebe 380 V. Motor em regime. K2 e K3 nunca ficam ligados juntos (intertravamento).';T().innerHTML=`<b>Simulador de partida</b><div class='tabs' style='margin-top:10px'><button class='tab${m==='d'?' on':''}' data-pm='d'>Direta com selo</button><button class='tab${m==='yd'?' on':''}' data-pm='yd'>Estrela-triângulo</button></div><div>${L('K1',k[0])}${m==='yd'?L('K2 Y',k[1])+L('K3 Δ',k[2]):''}</div><button class='btn' data-ps='1'>S1 liga</button><button class='btn alt' data-ps='0'>S0 desliga</button><div class='fb ${on?'ok':'bad'}'>${st}</div>`}
+function psw(x){clearInterval(tm);if(x==='0'){PS.k=[0,0,0];PS.t=0}else if(PS.m==='d')PS.k=[1,0,0];else{PS.k=[1,1,0];PS.t=4;tm=setInterval(()=>{PS.t--;if(PS.t<=0){clearInterval(tm);PS.k=[1,0,1]}drawPart()},1000)}drawPart()}
+const FX={a:['O motor faz zumbido ao ligar?','b','e'],b:['Com ele desligado e travado, o eixo gira livre com a mão?','c','Eixo travado: confira rolamentos, carga acoplada e redutor.'],c:['As três fases chegam ao motor com ele ligado?','d','Falta de fase: confira fusíveis, contator e cabos. Desligue logo, porque o motor aquece rápido assim.'],d:['As três correntes estão equilibradas?','Correntes equilibradas e sem partir: carga acima do torque de partida ou tensão baixa na partida. Meça a tensão durante a partida.','Correntes desiguais: bobina com defeito ou ponta invertida. Meça a resistência das bobinas e refaça o teste de polaridade.'],e:['Sem ruído algum: o contator fecha (você ouve o clique)?','f','h'],f:['Há tensão nos terminais do motor com o contator fechado?','Com tensão e sem ruído: bobina aberta ou ligação interna interrompida. Meça a continuidade das bobinas.','Contatos do contator queimados ou cabo interrompido: meça a tensão antes e depois do contator.'],h:['O relé térmico (ou disjuntor-motor) está desarmado?','Rearme só depois de achar a causa da sobrecarga: corrente, travamento ou ajuste do térmico.','i'],i:['Há tensão na bobina do contator (comando)?','Bobina do contator queimada: troque e confira a tensão de comando.','Falta tensão no comando: confira fusível de comando, botoeiras, intertravamentos e contato auxiliar do térmico.']};
+TL.flux=()=>{FS={id:'a',h:[],res:null};drawFlux()};
+function drawFlux(){const n=FX[FS.id],bk=FS.res||FS.h.length?`<button class='btn alt' data-f='b'>Voltar</button>`:'';T().innerHTML=`<b>Motor não parte: diagnóstico</b><p class='hint'>Desligue e bloqueie o circuito (NR-10) antes de mexer. Meça tensão só quando for necessário e com cuidado.</p>`+(FS.res?`<div class='fb ok'><b>Causa provável.</b> ${FS.res}</div><button class='btn' data-f='r'>Recomeçar</button>${bk}`:`<p><b>${n[0]}</b></p><button class='btn' data-f='y'>Sim</button><button class='btn' data-f='n'>Não</button>${bk}`)}
+function fx(c){if(c==='r')return TL.flux();if(c==='b'){if(FS.res)FS.res=null;else FS.id=FS.h.pop()}else{const x=FX[FS.id][c==='y'?1:2];if(FX[x]){FS.h.push(FS.id);FS.id=x}else FS.res=x}drawFlux()}
+const CK=['Inspeção visual: carcaça, cabos e conectores','Tensão de alimentação medida','Resistência das bobinas equilibrada','Isolamento conferido com megôhmetro','Rolamentos e ruído em ordem','Fechamento conforme a placa','Proteção (térmico ou disjuntor-motor) ajustada','Aterramento (PE) conferido','Instrumento de medição calibrado'];
+TL.chk=()=>{T().innerHTML=`<b>Checklist de inspeção</b><p class='hint'>Modelo genérico. Não use dados nem documentos internos de empresa.</p><label>Equipamento<input id='eq' type='text' placeholder='Ex.: motor trifásico de 5 cv'></label>${CK.map((c,i)=>`<label class='ck'><input type='checkbox' data-c='${i}'> ${c}</label>`).join('')}<label>Observações<textarea id='ob' rows='3'></textarea></label><button class='btn' data-gen='1'>Gerar relatório</button><pre id='rp' hidden></pre>`};
+function genRep(){const l=[...document.querySelectorAll('[data-c]')].map(x=>(x.checked?'[x] ':'[ ] ')+CK[x.dataset.c]),p=$('#rp');p.hidden=false;p.textContent=['RELATÓRIO DE INSPEÇÃO','Equipamento: '+($('#eq').value||'-'),...l,'Observações: '+($('#ob').value||'-')].join('\n')}
+T().addEventListener('click',e=>{const q=s=>e.target.closest(s);let b;if(b=q('[data-pm]')){PS.m=b.dataset.pm;PS.k=[0,0,0];PS.t=0;clearInterval(tm);drawPart()}else if(b=q('[data-ps]'))psw(b.dataset.ps);else if(b=q('[data-f]'))fx(b.dataset.f);else if(q('[data-gen]'))genRep()});
+T().addEventListener('input',()=>{if(cur==='rede')rede();if(cur==='calc')calc()});
+drawNav();
+</script></body></html>
